@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix CyberAudit SQL Interface</title>
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --panel-bg: #111111;
+            --neon-green: #39FF14;
+            --neon-dim: rgba(57, 255, 20, 0.15);
+            --text-color: #e0e0e0;
+            --error-color: #ff3333;
+            --font-stack: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-stack);
+            margin: 0;
+            padding: 20px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            background: var(--panel-bg);
+            border: 1px solid var(--neon-green);
+            box-shadow: 0 0 15px var(--neon-dim);
+            padding: 20px;
+            border-radius: 4px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            border-bottom: 1px solid var(--neon-green);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-shadow: 0 0 10px var(--neon-dim);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: var(--neon-green);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 5px var(--neon-dim);
+        }
+
+        .status-badge {
+            font-size: 0.8rem;
+            border: 1px solid var(--neon-green);
+            padding: 5px 10px;
+            background: var(--neon-dim);
+        }
+
+        .sql-input-area {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .label-text {
+            color: var(--neon-green);
+            font-weight: bold;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        #sqlCommand {
+            flex-grow: 1;
+            background-color: #000;
+            border: 1px solid #333;
+            color: var(--neon-green);
+            font-family: var(--font-stack);
+            font-size: 1rem;
+            padding: 15px;
+            outline: none;
+            resize: none;
+            height: 60px;
+        }
+
+        #sqlCommand:focus {
+            border-color: var(--neon-green);
+            box-shadow: 0 0 5px var(--neon-dim);
+        }
+
+        #executeBtn {
+            background-color: transparent;
+            color: var(--neon-green);
+            border: 1px solid var(--neon-green);
+            padding: 0 30px;
+            cursor: pointer;
+            font-family: var(--font-stack);
+            font-weight: bold;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        #executeBtn:hover {
+            background-color: var(--neon-green);
+            color: #000;
+            box-shadow: 0 0 15px var(--neon-green);
+        }
+
+        #messageArea {
+            height: 25px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .success { color: var(--neon-green); }
+        .error { color: var(--error-color); }
+
+        .results-area {
+            flex-grow: 1;
+            overflow: auto;
+            border: 1px solid #333;
+            background: #000;
+            position: relative;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background-color: #0f0f0f;
+            color: var(--neon-green);
+            position: sticky;
+            top: 0;
+            text-align: left;
+            padding: 12px;
+            border-bottom: 2px solid var(--neon-green);
+            text-transform: uppercase;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #333;
+            color: #ccc;
+        }
+
+        tr:hover td {
+            background-color: rgba(57, 255, 20, 0.05);
+            color: #fff;
+        }
+
+        /* Scrollbar customizada */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #333; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-green); }
+
+        .hint {
+            margin-top: 10px;
+            font-size: 0.75rem;
+            color: #666;
+        }
+        .code-snippet {
+            background: #222;
+            padding: 2px 5px;
+            color: #fff;
+        }
+        
+        .footer-info {
+            margin-top: 10px;
+            font-size: 0.7rem;
+            text-align: center;
+            color: #444;
+            border-top: 1px solid #222;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1><span style="margin-right:10px;">💾</span>MATRIX AUDIT SYSTEM</h1>
+        <div class="status-badge">CONN: ENCRYPTED // NODE: 0x1A4</div>
+    </header>
+
+    <div class="sql-input-area">
+        <div class="label-text">SQL COMMAND CONSOLE ></div>
+        <div class="input-wrapper">
+            <textarea id="sqlCommand" placeholder="Enter SQL query... (Ex: SELECT * FROM logs WHERE status = 'CRITICAL')" spellcheck="false"></textarea>
+            <button id="executeBtn" onclick="runQuery()">EXECUTE</button>
+        </div>
+        <div id="messageArea"></div>
+        <div class="hint">
+            Tente: <span class="code-snippet">SELECT * FROM logs</span> ou 
+            <span class="code-snippet">SELECT * FROM logs WHERE user = 'admin'</span>
+        </div>
+    </div>
+
+    <div class="results-area">
+        <table id="resultsTable">
+            <thead>
+                <!-- Headers serão gerados via JS -->
+            </thead>
+            <tbody>
+                <!-- Dados serão gerados via JS -->
+            </tbody>
+        </table>
+    </div>
+    <div class="footer-info">
+        SYSTEM EMULATION v2.0 | DATABASE SCHEMA LOADED: <span style="color:var(--neon-green)">database_schema.sql</span>
+    </div>
+</div>
+
+<script>
+    // --- MOCK DATABASE (SIMULAÇÃO) ---
+    // Simula uma tabela de logs de auditoria
+    const db = {
+        logs: [
+            { id: 101, timestamp: '2023-10-27 09:14:22', ip_address: '192.168.1.15', user: 'jdoe', action: 'LOGIN_SUCCESS', target: 'auth_portal', status: 'OK' },
+            { id: 102, timestamp: '2023-10-27 09:45:01', ip_address: '10.0.0.55', user: 'system', action: 'BACKUP_AUTO', target: '/var/www/data', status: 'OK' },
+            { id: 103, timestamp: '2023-10-27 10:02:11', ip_address: '45.22.19.112', user: 'unknown', action: 'SQL_INJECTION_ATTEMPT', target: 'login_form', status: 'CRITICAL' },
+            { id: 104, timestamp: '2023-10-27 10:02:12', ip_address: '45.22.19.112', user: 'unknown', action: 'BLOCKED_IP', target: 'firewall', status: 'BLOCKED' },
+            { id: 105, timestamp: '2023-10-27 11:30:00', ip_address: '192.168.1.10', user: 'admin', action: 'READ_SENSITIVE', target: '/etc/shadow', status: 'WARNING' },
+            { id: 106, timestamp: '2023-10-27 13:15:44', ip_address: '192.168.1.22', user: 'guest', action: 'FILE_UPLOAD', target: '/public/uploads', status: 'OK' },
+            { id: 107, timestamp: '2023-10-27 14:20:10', ip_address: '192.168.1.10', user: 'admin', action: 'CHANGE_PERMISSION', target: '/usr/bin/app', status: 'OK' },
+            { id: 108, timestamp: '2023-10-27 15:00:05', ip_address: '172.16.0.4', user: 'service_acc', action: 'API_CALL', target: '/api/v1/users', status: 'OK' },
+            { id: 109, timestamp: '2023-10-27 16:55:33', ip_address: '192.168.1.15', user: 'jdoe', action: 'LOGOUT', target: 'auth_portal', status: 'OK' },
+            { id: 110, timestamp: '2023-10-27 23:11:09', ip_address: '203.0.113.44', user: 'root', action: 'REMOTE_EXEC', target: 'shell', status: 'CRITICAL' }
+        ]
+    };
+
+    // --- FUNÇÕES DE SIMULAÇÃO DO MOTOR SQL ---
+
+    function runQuery() {
+        const input = document.getElementById('sqlCommand').value.trim();
+        const messageArea = document.getElementById('messageArea');
+        const tableHead = document.querySelector('#resultsTable thead');
+        const tableBody = document.querySelector('#resultsTable tbody');
+
+        // Limpar resultados anteriores
+        messageArea.innerHTML = '';
+        messageArea.className = '';
+        tableHead.innerHTML = '';
+        tableBody.innerHTML = '';
+
+        if (!input) {
+            showError("Erro: Comando vazio.");
+            return;
+        }
+
+        try {
+            const result = parseSQL(input);
+            if (result.length === 0) {
+                showSuccess(`Consulta executada com sucesso. 0 registros retornados.`);
+            } else {
+                showSuccess(`Consulta executada com sucesso. ${result.length} registros retornados.`);
+                renderTable(result);
+            }
+        } catch (e) {
+            showError(e.message);
+        }
+    }
+
+    // Parser SQL Simples (Suporta SELECT * FROM logs [WHERE key = 'value'])
+    function parseSQL(query) {
+        // Normalizar string (remover espaços extras e deixar uppercase para comandos)
+        const cleanQuery = query.replace(/\s+/g, ' ').trim();
+        
+        // Regex básica para validar estrutura: SELECT [campos] FROM [tabela] [WHERE condicao]
+        const regex = /^SELECT\s+(.+)\s+FROM\s+(\w+)(?:\s+WHERE\s+(.+))?$/i;
+        const match = cleanQuery.match(regex);
+
+        if (!match) {
+            throw new Error("Erro de Sintaxe: Comando não reconhecido ou inválido. Use 'SELECT * FROM logs'.");
+        }
+
+        const columns = match[1].trim();
+        const tableName = match[2].trim().toLowerCase();
+        const whereClause = match[3] ? match[3].trim() : null;
+
+        // 1. Validar Tabela
+        if (!db[tableName]) {
+            throw new Error(`Erro SQL: Tabela '${tableName}' não existe.`);
+        }
+
+        let data = db[tableName];
+
+        // 2. Processar WHERE (Filtro simples)
+        if (whereClause) {
+            data = filterData(data, whereClause);
+        }
+
+        // 3. Processar SELECT (Colunas)
+        if (columns !== '*') {
+            // Nota: Para este simulador simples, vamos focar apenas em filtrar as colunas
+            // Se o usuário digitar 'id, user', vamos mapear.
+            const requestedCols = columns.split(',').map(c => c.trim());
+            data = data.map(row => {
+                let filteredRow = {};
+                let foundAny = false;
+                requestedCols.forEach(col => {
+                    if (row.hasOwnProperty(col)) {
+                        filteredRow[col] = row[col];
+                        foundAny = true;
+                    }
+                });
+                if (!foundAny) throw new Error(`Erro SQL: Coluna(s) inválida(s) na seleção.`);
+                return filteredRow;
+            });
+        }
+
+        return data;
+    }
+
+    function filterData(data, whereClause) {
+        // Suporta apenas igualdade simples por enquanto: coluna = 'valor'
+        // Regex para capturar: col = 'val' ou col = "val" ou col = val
+        const whereRegex = /^(\w+)\s*=\s*(['"]?)([^'"]+)\2$/;
+        const parts = whereClause.match(whereRegex);
+
+        if (!parts) {
+            throw new Error("Erro SQL: Cláusula WHERE complexa demais para este simulador. Use: coluna = 'valor'");
+        }
+
+        const col = parts[1];
+        const val = parts[3];
+
+        // Verificar se a coluna existe no primeiro registro (assumindo esquema consistente)
+        if (data.length > 0 && !data[0].hasOwnProperty(col)) {
+            throw new Error(`Erro SQL: Coluna '${col}' desconhecida na cláusula WHERE.`);
+        }
+
+        return data.filter(row => {
+            // Comparação solta (==) para permitir string vs number
+            return row[col] == val;
+        });
+    }
+
+    // --- FUNÇÕES DE UI ---
+
+    function renderTable(data) {
+        const thead = document.querySelector('#resultsTable thead');
+        const tbody = document.querySelector('#resultsTable tbody');
+
+        if (data.length === 0) return;
+
+        // Gerar Cabeçalhos
+        const headers = Object.keys(data[0]);
+        const trHead = document.createElement('tr');
+        headers.forEach(h => {
+            const th = document.createElement('th');
+            th.textContent = h;
+            trHead.appendChild(th);
+        });
+        thead.appendChild(trHead);
+
+        // Gerar Linhas
+        data.forEach(row => {
+            const tr = document.createElement('tr');
+            headers.forEach(h => {
+                const td = document.createElement('td');
+                td.textContent = row[h];
+                
+                // Highlight visual para status CRITICAL
+                if (h === 'status' && row[h] === 'CRITICAL') {
+                    td.style.color = '#ff3333';
+                    td.style.fontWeight = 'bold';
+                }
+                
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+    }
+
+    function showError(msg) {
+        const el = document.getElementById('messageArea');
+        el.textContent = `[!] ${msg}`;
+        el.className = 'error';
+    }
+
+    function showSuccess(msg) {
+        const el = document.getElementById('messageArea');
+        el.textContent = `[OK] ${msg}`;
+        el.className = 'success';
+    }
+
+    // Atalho para executar com Enter
+    document.getElementById('sqlCommand').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            runQuery();
+        }
+    });
+
+    // Inicialização: Rodar uma query padrão ao carregar para não ficar vazio
+    window.onload = () => {
+        document.getElementById('sqlCommand').value = "SELECT * FROM logs";
+        runQuery();
+    };
+
+</script>
+
+</body>
+</html>
